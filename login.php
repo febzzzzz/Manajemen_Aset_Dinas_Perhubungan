@@ -421,22 +421,48 @@ if (isset($_GET['error'])) {
                     </div>
                 <?php endif; ?>
                 
-                <form method="POST">
-                    <div class="form-floating">
-                        <input type="text" class="form-control" id="nip" name="nip" placeholder="Masukkan NIP Anda" required pattern="[0-9]{9,}" title="NIP harus berupa angka minimal 9 digit">
-                        <label for="nip">
-                            <i class="fas fa-id-card me-2"></i>Nomor Induk Pegawai (NIP)
-                        </label>
+                <form method="POST" id="loginForm" action="process_login.php">
+                    <!-- Mode selector: large buttons for mobile friendliness -->
+                    <div class="mb-3">
+                        <input type="hidden" name="admin" id="adminInput" value="0">
+                        <div class="d-flex gap-2" role="group" aria-label="Login mode">
+                            <button type="button" id="modeUser" class="btn btn-outline-primary flex-fill btn-lg">Pegawai (NIP)</button>
+                            <button type="button" id="modeAdmin" class="btn btn-outline-secondary flex-fill btn-lg">Admin</button>
+                        </div>
                     </div>
-                    
-                    <div class="alert alert-info mb-3">
-                        <i class="fas fa-info-circle me-2"></i>
-                        <small>Masukkan NIP Anda untuk login. Tidak perlu password.</small>
+
+                    <div id="nipBlock">
+                        <div class="form-floating">
+                            <input type="text" class="form-control form-control-lg" id="nip" name="nip" placeholder="Masukkan NIP Anda" pattern="[0-9]{9,}" title="NIP harus berupa angka minimal 9 digit" required>
+                            <label for="nip">
+                                <i class="fas fa-id-card me-2"></i>Nomor Induk Pegawai (NIP)
+                            </label>
+                        </div>
+
+                        <div class="alert alert-info mb-3">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <small>Masukkan NIP Anda untuk login. Tidak perlu password.</small>
+                        </div>
                     </div>
-                    
-                    <button type="submit" class="btn btn-login">
+
+                    <div id="adminBlock" style="display:none;">
+                        <div class="form-floating mb-3">
+                            <input type="text" class="form-control form-control-lg" id="username" name="username" placeholder="Username admin">
+                            <label for="username"><i class="fas fa-user-shield me-2"></i>Username Admin</label>
+                        </div>
+                        <div class="form-floating mb-3">
+                            <input type="password" class="form-control form-control-lg" id="password" name="password" placeholder="Password admin">
+                            <label for="password"><i class="fas fa-key me-2"></i>Password</label>
+                        </div>
+                        <div class="alert alert-warning mb-3">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <small>Untuk akun admin masukkan username dan password.</small>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-login btn-lg" id="submitBtn">
                         <i class="fas fa-sign-in-alt me-2"></i>
-                        Masuk dengan NIP
+                        Masuk
                     </button>
                 </form>
             </div>
@@ -466,6 +492,43 @@ if (isset($_GET['error'])) {
                 setTimeout(() => alert.remove(), 500);
             });
         }, 5000);
+    </script>
+    <script>
+        // Mode buttons for mobile-friendly selection
+        const modeUserBtn = document.getElementById('modeUser');
+        const modeAdminBtn = document.getElementById('modeAdmin');
+        const nipBlock = document.getElementById('nipBlock');
+        const adminBlock = document.getElementById('adminBlock');
+        const adminInput = document.getElementById('adminInput');
+
+        function setModeAdmin(isAdmin) {
+            if (isAdmin) {
+                adminInput.value = '1';
+                nipBlock.style.display = 'none';
+                adminBlock.style.display = 'block';
+                modeAdminBtn.classList.remove('btn-outline-secondary');
+                modeAdminBtn.classList.add('btn-primary');
+                modeUserBtn.classList.remove('btn-primary');
+                modeUserBtn.classList.add('btn-outline-primary');
+                document.getElementById('nip').removeAttribute('required');
+            } else {
+                adminInput.value = '0';
+                nipBlock.style.display = 'block';
+                adminBlock.style.display = 'none';
+                modeUserBtn.classList.remove('btn-outline-primary');
+                modeUserBtn.classList.add('btn-primary');
+                modeAdminBtn.classList.remove('btn-primary');
+                modeAdminBtn.classList.add('btn-outline-secondary');
+                document.getElementById('nip').setAttribute('required','required');
+            }
+        }
+
+        if (modeUserBtn && modeAdminBtn) {
+            modeUserBtn.addEventListener('click', function(){ setModeAdmin(false); });
+            modeAdminBtn.addEventListener('click', function(){ setModeAdmin(true); });
+            // initialize default to user (NIP)
+            setModeAdmin(false);
+        }
     </script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>

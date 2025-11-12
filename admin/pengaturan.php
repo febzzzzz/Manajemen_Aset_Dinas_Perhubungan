@@ -4,69 +4,97 @@ require_once '../config/database.php';
 require_once '../config/auth.php';
 requireAdmin();
 
+// determine which table the logged-in user belongs to (set by login flow)
+$table_source = $_SESSION['table_source'] ?? 'users';
+$user_table = ($table_source === 'admin') ? 'admin' : 'users';
+
 // Handle form submissions
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     if (isset($_POST['action'])) {
         try {
             switch ($_POST['action']) {
                 case 'update_profile':
-                    // Update admin profile
-                    $stmt = $pdo->prepare("UPDATE users SET nama=?, email=? WHERE id=?");
+                    // Update admin profile (including username)
+                    $new_username = trim($_POST['username'] ?? '');
+                    if ($new_username === '') {
+                        $error = 'Username tidak boleh kosong.';
+                        break;
+                    }
+
+                    // Preserve old username for optional sync
+                    $old_username = $admin_data['username'] ?? $admin_data['nip'] ?? '';
+
+                    // Check username uniqueness in the correct user table
+                    $stmt_chk = $pdo->prepare("SELECT COUNT(*) FROM {$user_table} WHERE username = ? AND id != ?");
+                    $stmt_chk->execute([$new_username, $_SESSION['user_id']]);
+                    $count = $stmt_chk->fetchColumn();
+                    if ($count > 0) {
+                        $error = 'Username sudah digunakan oleh pengguna lain.';
+                        break;
+                    }
+
+                    $stmt = $pdo->prepare("UPDATE {$user_table} SET nama=?, email=?, username=? WHERE id=?");
                     $stmt->execute([
                         $_POST['nama'],
                         $_POST['email'],
+                        $new_username,
                         $_SESSION['user_id']
                     ]);
-                    
+
                     $_SESSION['nama'] = $_POST['nama'];
-                    $success = "Profil admin berhasil diperbarui!";
+
+                    // If there is an admin table row that used the old username (or old NIP), sync it
+                    try {
+                        $syncStmt = $pdo->prepare('UPDATE admin SET username = ? WHERE username = ?');
+                        $syncStmt->execute([$new_username, $old_username]);
+                        if ($syncStmt->rowCount() > 0) {
+                            $success = "Profil admin berhasil diperbarui! (username juga disinkronkan ke tabel admin)";
+                        } else {
+                            $success = "Profil admin berhasil diperbarui!";
+                        }
+                    } catch (PDOException $e) {
+                        // Non-fatal: just report primary success
+                        $success = "Profil admin berhasil diperbarui!";
+                    }
                     break;
                     
                 // Keep NIP-only comment but provide NIP-change feature for admin
-                case 'change_nip':
-                    // Change admin NIP (ensure uniqueness). Optionally sync password to new NIP.
-                    $new_nip = isset($_POST['new_nip']) ? trim($_POST['new_nip']) : '';
-                    $confirm_nip = isset($_POST['confirm_nip']) ? trim($_POST['confirm_nip']) : '';
-                    $sync_password = isset($_POST['sync_password']) ? 1 : 0;
+                case 'change_password':
+                    // Change admin password: verify current password then update
+                    $current = $_POST['current_password'] ?? '';
+                    $new = $_POST['new_password'] ?? '';
+                    $confirm = $_POST['confirm_password'] ?? '';
 
-                    if ($new_nip === '') {
-                        $error = "NIP baru tidak boleh kosong.";
+                    if (trim($current) === '' || trim($new) === '' || trim($confirm) === '') {
+                        $error = 'Semua field password harus diisi.';
                         break;
                     }
 
-                    if ($new_nip !== $confirm_nip) {
-                        $error = "NIP baru dan konfirmasi tidak cocok.";
+                    if ($new !== $confirm) {
+                        $error = 'Password baru dan konfirmasi tidak cocok.';
                         break;
                     }
 
-                    // Check uniqueness
-                    $stmt_chk = $pdo->prepare("SELECT COUNT(*) FROM users WHERE nip = ? AND id != ?");
-                    $stmt_chk->execute([$new_nip, $_SESSION['user_id']]);
-                    $count = $stmt_chk->fetchColumn();
-                    if ($count > 0) {
-                        $error = "NIP baru sudah digunakan oleh pengguna lain.";
+                    // Fetch current hashed password from correct table
+                    $stmt_pw = $pdo->prepare("SELECT password FROM {$user_table} WHERE id = ? LIMIT 1");
+                    $stmt_pw->execute([$_SESSION['user_id']]);
+                    $row = $stmt_pw->fetch(PDO::FETCH_ASSOC);
+                    if (!$row) {
+                        $error = 'Akun tidak ditemukan.';
                         break;
                     }
 
-                    // Perform update
-                    if ($sync_password) {
-                        $new_pw_hash = password_hash($new_nip, PASSWORD_DEFAULT);
-                        $stmt_upd = $pdo->prepare("UPDATE users SET nip = ?, password = ? WHERE id = ?");
-                        $stmt_upd->execute([$new_nip, $new_pw_hash, $_SESSION['user_id']]);
-                    } else {
-                        $stmt_upd = $pdo->prepare("UPDATE users SET nip = ? WHERE id = ?");
-                        $stmt_upd->execute([$new_nip, $_SESSION['user_id']]);
+                    if (!password_verify($current, $row['password'])) {
+                        $error = 'Password saat ini salah.';
+                        break;
                     }
 
-                    // Verify update
-                    $stmt_v = $pdo->prepare("SELECT nip FROM users WHERE id = ?");
-                    $stmt_v->execute([$_SESSION['user_id']]);
-                    $stored_nip = $stmt_v->fetchColumn();
-                    if ($stored_nip === $new_nip) {
-                        $success = "NIP berhasil diubah menjadi {$new_nip}.";
-                    } else {
-                        $error = "Gagal mengubah NIP (cek koneksi/database).";
-                    }
+                    // Update password
+                    $new_hash = password_hash($new, PASSWORD_DEFAULT);
+                    $stmt_upd = $pdo->prepare("UPDATE {$user_table} SET password = ? WHERE id = ?");
+                    $stmt_upd->execute([$new_hash, $_SESSION['user_id']]);
+
+                    $success = 'Password berhasil diperbarui.';
                     break;
                     
                 case 'update_system_settings':
@@ -187,8 +215,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     }
 }
 
-// Get current admin data
-$stmt = $pdo->prepare("SELECT * FROM users WHERE id=?");
+// Get current admin data from correct table
+$stmt = $pdo->prepare("SELECT * FROM {$user_table} WHERE id=?");
 $stmt->execute([$_SESSION['user_id']]);
 $admin_data = $stmt->fetch();
 
@@ -526,9 +554,9 @@ try {
                                     <input type="hidden" name="action" value="update_profile">
 
                                     <div class="mb-3">
-                                        <label class="form-label">NIP</label>
-                                        <input type="text" class="form-control bg-light" value="<?= htmlspecialchars($admin_data['nip'] ?? 'N/A') ?>" readonly>
-                                        <div class="form-text">NIP digunakan untuk login ke sistem</div>
+                                        <label class="form-label">Username</label>
+                                        <input type="text" class="form-control" name="username" value="<?= htmlspecialchars($admin_data['username'] ?? $admin_data['nip']) ?>" required>
+                                        <div class="form-text">Username awal diambil dari NIP; Anda dapat mengubahnya di sini.</div>
                                     </div>
 
                                     <div class="mb-3">
@@ -553,40 +581,41 @@ try {
                                     </button>
                                 </form>
 
-                                <!-- Change NIP form -->
-                                <form method="POST" id="changeNipForm" class="mt-4">
-                                    <input type="hidden" name="action" value="change_nip">
+                                <!-- Change Password form -->
+                                <form method="POST" id="passwordForm" class="mt-4">
+                                    <input type="hidden" name="action" value="change_password">
 
                                     <div class="mb-3">
-                                        <label class="form-label">NIP Baru</label>
-                                        <input type="text" class="form-control" name="new_nip" required>
+                                        <label class="form-label">Password Saat Ini *</label>
+                                        <input type="password" class="form-control" id="currentPassword" name="current_password" required>
                                     </div>
 
                                     <div class="mb-3">
-                                        <label class="form-label">Konfirmasi NIP Baru</label>
-                                        <input type="text" class="form-control" name="confirm_nip" required>
+                                        <label class="form-label">Password Baru *</label>
+                                        <input type="password" class="form-control" id="newPassword" name="new_password" required minlength="6">
                                     </div>
 
-                                    <div class="form-check mb-3">
-                                        <input class="form-check-input" type="checkbox" value="1" name="sync_password" id="syncPassword">
-                                        <label class="form-check-label" for="syncPassword">Set password menjadi NIP baru (opsional)</label>
+                                    <div class="mb-3">
+                                        <label class="form-label">Konfirmasi Password Baru *</label>
+                                        <input type="password" class="form-control" id="confirmPassword" name="confirm_password" required minlength="6">
+                                        <div id="passwordMatchError" class="text-danger small mt-1"></div>
                                     </div>
 
-                                    <button type="submit" class="btn btn-danger" id="changeNipBtn">
-                                        <i class="fas fa-id-badge me-2"></i>
-                                        <span class="d-none d-sm-inline">Ganti NIP</span>
+                                    <button type="submit" class="btn btn-danger" id="passwordSubmitBtn">
+                                        <i class="fas fa-key me-2"></i>
+                                        <span class="d-none d-sm-inline">Ganti Password</span>
                                         <span class="d-sm-none">Ganti</span>
                                     </button>
                                 </form>
                             </div>
                             
                             <div class="col-lg-6">
-                                <h5 class="section-title"><i class="fas fa-shield-alt me-2"></i>Sistem Login NIP</h5>
+                                <h5 class="section-title"><i class="fas fa-shield-alt me-2"></i>Sistem Login (Username)</h5>
                                 <div class="card border-info">
                                     <div class="card-body">
                                         <div class="alert alert-info mb-3">
                                             <i class="fas fa-info-circle me-2"></i>
-                                            <strong>Sistem Login NIP Aktif</strong>
+                                            <strong>Sistem Login Username Aktif</strong>
                                         </div>
                                         
                                         <p class="mb-3">
@@ -606,16 +635,10 @@ try {
                                         
                                         <div class="alert alert-success">
                                             <i class="fas fa-user-shield me-2"></i>
-                                            <strong>NIP Anda:</strong> <?= htmlspecialchars($admin_data['nip'] ?? 'Belum diset') ?>
+                                            <strong>Username Anda:</strong> <?= htmlspecialchars($admin_data['username'] ?? $admin_data['nip'] ?? 'Belum diset') ?>
                                         </div>
                                     </div>
                                     
-                                    <button type="submit" class="btn btn-warning" id="passwordSubmitBtn">
-                                        <i class="fas fa-key me-2"></i>
-                                        <span class="d-none d-sm-inline">Ganti Password</span>
-                                        <span class="d-sm-none">Ganti</span>
-                                    </button>
-                                </form>
                             </div>
                         </div>
                     </div>

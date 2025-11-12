@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Waktu pembuatan: 11 Nov 2025 pada 06.24
+-- Waktu pembuatan: 11 Nov 2025 pada 18.53
 -- Versi server: 10.4.32-MariaDB
 -- Versi PHP: 8.2.12
 
@@ -30,10 +30,8 @@ SET time_zone = "+00:00";
 CREATE TABLE `activity_logs` (
   `id` int(11) NOT NULL,
   `user_id` int(11) DEFAULT NULL,
-  `activity` varchar(255) NOT NULL,
-  `description` text DEFAULT NULL,
+  `activity` text DEFAULT NULL,
   `ip_address` varchar(45) DEFAULT NULL,
-  `user_agent` text DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -45,12 +43,22 @@ CREATE TABLE `activity_logs` (
 
 CREATE TABLE `admin` (
   `id` int(11) NOT NULL,
-  `username` varchar(50) NOT NULL,
+  `username` varchar(100) NOT NULL,
   `password` varchar(255) NOT NULL,
-  `nama` varchar(100) NOT NULL,
-  `email` varchar(100) DEFAULT NULL,
+  `nama` varchar(150) NOT NULL,
+  `email` varchar(150) DEFAULT NULL,
+  `role` varchar(50) DEFAULT 'admin',
+  `is_active` tinyint(1) DEFAULT 1,
+  `last_login` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data untuk tabel `admin`
+--
+
+INSERT INTO `admin` (`id`, `username`, `password`, `nama`, `email`, `role`, `is_active`, `last_login`, `created_at`) VALUES
+(1, '223020503080', '$2y$10$zlFxx/BMVijTGE5H60vIaePYZgu3Vwy0nHfrGc.1T2zUH/6IdUbVq', 'Administrator', 'admin@example.com', 'admin', 1, NULL, '2025-11-11 10:01:50');
 
 -- --------------------------------------------------------
 
@@ -110,42 +118,6 @@ INSERT INTO `aset_kendaraan` (`id`, `jenis_kendaraan`, `merk_type`, `ukuran_cc`,
 (36, 'Sepeda Motor', 'HONDA / Vario L1K02Q3911AT', 160, 'Besi', 2023, 'MH1KF410PK177724', 'KF41E1089339', 'KH 4451 TY', 'U00516723', 'Operasional Umum', 'Operasional Umum', '2025-09-21', 122000.00, '', NULL, NULL, NULL, 'tersedia', '2025-10-23 03:59:31', '2025-10-23 04:04:50'),
 (37, 'Sepeda Motor', 'HONDA CRF / MT', 150, 'Besi', 2024, 'MH1KD111XRK439162', 'KD11E1491362', 'KH 4577 TY', 'U06703964', 'Operasional Umum', 'Operasional Umum', '2026-04-17', 265800.00, '', NULL, NULL, NULL, 'tersedia', '2025-10-23 03:59:31', '2025-10-23 04:04:50'),
 (38, 'Sepeda Motor', 'HONDA CRF / MT', 150, 'Besi', 2024, 'MH1KD111XRK492122', 'KD11E1491376', 'KH 4578 TY', 'U06703955M', 'Operasional Umum', 'Operasional Umum', '2026-04-17', 265800.00, '', NULL, NULL, NULL, 'tersedia', '2025-10-23 03:59:31', '2025-10-23 04:04:50');
-
--- --------------------------------------------------------
-
---
--- Struktur dari tabel `aset_kendaraan_backup`
---
-
-CREATE TABLE `aset_kendaraan_backup` (
-  `id` int(11) NOT NULL DEFAULT 0,
-  `kode_aset` varchar(20) NOT NULL,
-  `jenis` enum('mobil','motor') NOT NULL,
-  `merk` varchar(50) NOT NULL,
-  `model` varchar(50) NOT NULL,
-  `tahun` int(4) NOT NULL,
-  `plat_nomor` varchar(15) NOT NULL,
-  `warna` varchar(50) DEFAULT NULL,
-  `kondisi` text NOT NULL DEFAULT 'baik',
-  `status` enum('tersedia','dipinjam','maintenance') NOT NULL DEFAULT 'tersedia',
-  `keterangan` text DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Dumping data untuk tabel `aset_kendaraan_backup`
---
-
-INSERT INTO `aset_kendaraan_backup` (`id`, `kode_aset`, `jenis`, `merk`, `model`, `tahun`, `plat_nomor`, `warna`, `kondisi`, `status`, `keterangan`, `created_at`, `updated_at`) VALUES
-(1, 'KND001', 'mobil', 'Toyota', 'Avanza', 2020, 'B 1234 ABC', 'putih', 'baik', 'tersedia', '', '2025-09-08 02:23:39', '2025-10-22 02:31:09'),
-(3, 'KND003', 'motor', 'Honda', 'Vario 150', 2022, 'B 9012 GHI', 'merah', 'baik', 'tersedia', '', '2025-09-08 02:23:39', '2025-10-15 01:28:30'),
-(9, 'MT2025001', 'motor', 'Yamaha', 'Mx King', 2021, 'B 3456 JKL', 'merah', 'rusak_ringan', 'tersedia', '200cc', '2025-09-16 04:29:36', '2025-10-21 01:41:26'),
-(10, 'MB2025001', 'mobil', 'Honda', 'Civic', 2025, 'A 6666 G', 'merah', 'baik', 'dipinjam', 'Bore Up', '2025-09-16 04:31:17', '2025-10-22 04:12:33'),
-(11, 'MB2025002', 'mobil', 'Toyota', 'Fortuner', 2025, 'B 1234 CA', 'Hitam', 'baik', 'tersedia', '', '2025-09-22 03:06:46', '2025-10-21 09:04:38'),
-(12, 'MB2025003', 'mobil', 'Toyota', 'innova', 2024, 'B 666 D', 'Hitam', 'baik', 'tersedia', 'Mantapp', '2025-09-23 07:08:02', '2025-10-15 01:20:51'),
-(13, 'MT2025002', 'motor', 'Yamaha', 'Yamaha Jupiter z', 2007, 'KH 4138 AY', 'Merah Silver', 'baik', 'tersedia', 'Digunakan AN. Fathoni', '2025-10-21 01:47:59', '2025-10-21 01:47:59'),
-(14, 'MB2025004', 'mobil', 'Toyota', 'innova', 2006, 'KH 1970 AU', 'Hitam', 'rusak_ringan', 'tersedia', 'Dipegang AN Andreas Palem S', '2025-10-21 01:49:01', '2025-10-21 01:49:01');
 
 -- --------------------------------------------------------
 
@@ -523,7 +495,7 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`id`, `nip`, `password`, `nama`, `role`, `permissions`, `jabatan_level`, `pegawai_id`, `created_at`, `updated_at`) VALUES
-(1, '223010503030', '$2y$10$h3zp1SNmJW9q81Q6QIyqvOrxc7Hzjw3gHSwAox/AUPcDFI4f8dcCO', 'Administrator', 'admin', '{\"peminjaman_kendaraan\": true, \"monitoring_aktivitas\": true, \"monitoring_sistem\": true, \"kelola_aset\": true, \"approve_peminjaman\": true, \"kelola_pemeliharaan\": true, \"laporan_lengkap\": true, \"kelola_users\": true, \"export_data\": true, \"lihat_aset\": true}', 'admin', NULL, '2025-09-08 02:23:39', '2025-11-10 17:16:17'),
+(1, '223020503080', '$2y$10$h3zp1SNmJW9q81Q6QIyqvOrxc7Hzjw3gHSwAox/AUPcDFI4f8dcCO', 'Administrator', 'admin', '{\"peminjaman_kendaraan\": true, \"monitoring_aktivitas\": true, \"monitoring_sistem\": true, \"kelola_aset\": true, \"approve_peminjaman\": true, \"kelola_pemeliharaan\": true, \"laporan_lengkap\": true, \"kelola_users\": true, \"export_data\": true, \"lihat_aset\": true}', 'admin', NULL, '2025-09-08 02:23:39', '2025-11-11 08:28:29'),
 (2, '197707171995111001', 'nip_login', 'Yulindra Dedy, S.STP., M.Si', 'kepala_dinas', NULL, 'kepala_dinas', 1, '2025-10-22 02:54:50', '2025-10-22 02:55:55'),
 (3, '197203261998031004', 'nip_login', 'Andreas Palem Santosa, S.T., M.T', 'staff_dinas', NULL, 'sekretaris_dinas', 2, '2025-10-22 02:54:50', '2025-10-22 02:56:20'),
 (4, '197411042006041010', 'nip_login', 'Ahmad Isnanei, S.T, M.T', 'staff_dinas', NULL, 'kepala_bidang', 3, '2025-10-22 02:54:50', '2025-10-22 02:56:50'),
@@ -627,8 +599,7 @@ INSERT INTO `users` (`id`, `nip`, `password`, `nama`, `role`, `permissions`, `ja
 -- Indeks untuk tabel `activity_logs`
 --
 ALTER TABLE `activity_logs`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `user_id` (`user_id`);
+  ADD PRIMARY KEY (`id`);
 
 --
 -- Indeks untuk tabel `admin`
@@ -726,7 +697,7 @@ ALTER TABLE `activity_logs`
 -- AUTO_INCREMENT untuk tabel `admin`
 --
 ALTER TABLE `admin`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT untuk tabel `aset_kendaraan`
@@ -791,13 +762,6 @@ ALTER TABLE `users`
 --
 -- Ketidakleluasaan untuk tabel pelimpahan (Dumped Tables)
 --
-
---
--- Ketidakleluasaan untuk tabel `activity_logs`
---
-ALTER TABLE `activity_logs`
-  ADD CONSTRAINT `activity_logs_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_activity_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`);
 
 --
 -- Ketidakleluasaan untuk tabel `pemeliharaan`

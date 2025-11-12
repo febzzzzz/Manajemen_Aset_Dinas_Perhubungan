@@ -1,0 +1,15 @@
+# Ignore sensitive backups and one-time scripts
+/backups/
+/scripts/
+
+# Ignore SQL dumps in database folder (keep schema migrations if you use them separately)
+/database/*.sql
+
+# Ignore any other SQL dump files
+*.sql
+
+# Node / vendor extras (if present)
+node_modules/
+/.env
+.env.local
+.env.*.local

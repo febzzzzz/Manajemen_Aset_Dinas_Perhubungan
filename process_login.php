@@ -4,7 +4,39 @@ require_once 'config/auth.php';
 session_start();
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $nip = trim($_POST['nip']);
+    // Jika admin mode dikirim (single page toggle), proses login admin
+    if (!empty($_POST['admin'])) {
+        $username = trim($_POST['username'] ?? '');
+        $password = $_POST['password'] ?? '';
+
+        if ($username === '' || $password === '') {
+            header('Location: login.php?error=1&msg=Username atau password tidak boleh kosong');
+            exit();
+        }
+
+        try {
+            // Use `admin` table for admin authentication (matches DB backup)
+            $stmt = $pdo->prepare('SELECT id, username, password, nama, email FROM admin WHERE username = ? LIMIT 1');
+            $stmt->execute([$username]);
+            $admin = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if ($admin && password_verify($password, $admin['password'])) {
+                // berhasil login sebagai admin
+                setLoginSession($admin['id'], 'admin', $admin['nama'], $admin['username'], 'admin');
+                header('Location: admin/dashboard.php');
+                exit();
+            } else {
+                header('Location: login.php?error=1&msg=Username atau password salah');
+                exit();
+            }
+        } catch (PDOException $e) {
+            error_log('Admin login error: ' . $e->getMessage());
+            header('Location: login.php?error=1&msg=Terjadi kesalahan sistem');
+            exit();
+        }
+    }
+
+    $nip = trim($_POST['nip'] ?? '');
     
     if (empty($nip)) {
         header('Location: login.php?error=1&msg=NIP tidak boleh kosong');

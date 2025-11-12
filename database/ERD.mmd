@@ -1,0 +1,177 @@
+%% Mermaid ER diagram generated from database/manajemen_aset_dishub_1.sql
+erDiagram
+    ACTIVITY_LOGS {
+        int id PK
+        int user_id
+        text activity
+        varchar ip_address
+        timestamp created_at
+    }
+
+    ADMIN {
+        int id PK
+        varchar username
+        varchar password
+        varchar nama
+        varchar email
+        varchar role
+        tinyint is_active
+        timestamp last_login
+        timestamp created_at
+    }
+
+    USERS {
+        int id PK
+        varchar nip UNIQUE
+        varchar password
+        varchar nama
+        enum role
+        longtext permissions
+        varchar jabatan_level
+        int pegawai_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    PEGAWAI {
+        int id PK
+        varchar nip UNIQUE
+        varchar nama
+        varchar jabatan
+        varchar unit_kerja
+        varchar telepon
+        varchar email
+        timestamp created_at
+        timestamp updated_at
+        varchar password
+    }
+
+    ASET_KENDARAAN {
+        int id PK
+        varchar jenis_kendaraan
+        varchar merk_type
+        int ukuran_cc
+        varchar bahan
+        int tahun
+        varchar no_rangka UNIQUE
+        varchar no_mesin UNIQUE
+        varchar no_polisi
+        varchar no_bpkb
+        varchar nama_pemakai
+        varchar lokasi
+        date tgl_pajak
+        decimal nilai_pajak
+        enum status_pemakaian
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    ASET_KIB_A {
+        int id PK
+        varchar provinsi
+        varchar kabupaten_kota
+        varchar bidang
+        varchar unit_organisasi
+        varchar sub_unit_organisasi
+        varchar no_kode_lokasi
+        varchar nama_barang
+        decimal luas
+        year tahun_pengadaan
+        varchar lokasi
+        decimal harga
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    ASET_KIB_C {
+        int id PK
+        varchar provinsi
+        varchar kabupaten_kota
+        varchar bidang
+        varchar unit_organisasi
+        varchar sub_unit_organisasi
+        varchar no_kode_lokasi
+        varchar kode_barang
+        varchar register
+        varchar nama_barang
+        text lokasi
+        enum is_dermaga
+        timestamp created_at
+    }
+
+    ASET_KIB_D {
+        int id PK
+        varchar provinsi
+        varchar kabupaten_kota
+        varchar bidang
+        varchar unit_organisasi
+        varchar sub_unit_organisasi
+        varchar no_kode_lokasi
+        varchar kode_barang
+        int register
+        varchar nama_barang
+        varchar lokasi
+        decimal luas
+        decimal harga
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    PEMELIHARAAN {
+        int id PK
+        int kendaraan_id FK
+        enum jenis_pemeliharaan
+        date tanggal_pemeliharaan
+        date tanggal_selesai
+        text deskripsi
+        decimal biaya
+        varchar bengkel_service
+        varchar teknisi
+        enum status
+        int created_by FK
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    PEMINJAMAN {
+        int id PK
+        int pegawai_id FK
+        int kendaraan_id FK
+        datetime tanggal_pinjam
+        datetime tanggal_kembali
+        varchar tujuan
+        text keperluan
+        enum status
+        enum approval_status
+        int approved_by FK
+        timestamp approved_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    PEMINJAMAN_APPROVALS {
+        int id PK
+        int peminjaman_id FK
+        int user_id FK
+        enum action
+        text notes
+        timestamp created_at
+    }
+
+    SYSTEM_SETTINGS {
+        int id PK
+        varchar setting_key UNIQUE
+        text setting_value
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    %% Relationships
+    PEGAWAI ||--o{ USERS : "creates/has"
+    USERS ||--o{ PEMINJAMAN : "makes"
+    ASET_KENDARAAN ||--o{ PEMELIHARAAN : "maintains"
+    ASET_KENDARAAN ||--o{ PEMINJAMAN : "is_used_in"
+    PEMINJAMAN ||--o{ PEMINJAMAN_APPROVALS : "has"
+    USERS ||--o{ PEMINJAMAN_APPROVALS : "approves"
+    USERS ||--o{ ACTIVITY_LOGS : "generates"
+    USERS }o--|| PEGAWAI : "linked_to"
